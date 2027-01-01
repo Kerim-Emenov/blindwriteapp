@@ -433,7 +433,7 @@
     const FIXED_DURATION_SECONDS = 600;
 
     // ---------------------------------------------------------
-    // 1. Curated 15–20 Sentence Mini-Essay Prompts (Teen-Friendly)
+    // 1. Curated 15–20 Sentence Mini-Essay Prompts (30+ Topics)
     // ---------------------------------------------------------
     const PROMPTS = [
       // Technology & Everyday Life
@@ -449,6 +449,19 @@
         category: "Technology & Everyday Life",
         text: "If an AI writes a great song or paints a cool picture, does it still count as art? Walk through what actually makes something art in your view."
       },
+      {
+        category: "Technology & Everyday Life",
+        text: "Have algorithms made discovering music, movies, and hobbies better—or have they quietly trapped everyone in the same tiny bubble?"
+      },
+      {
+        category: "Technology & Everyday Life",
+        text: "Should people be allowed to permanently delete every single photo, comment, and account they made before turning 18? Argue whether a clean slate is fair."
+      },
+      {
+        category: "Technology & Everyday Life",
+        text: "Is convenience actually making us happier, or are we losing something important by avoiding small inconveniences like waiting in line, getting lost, or being bored?"
+      },
+
       // School & Growing Up
       {
         category: "School & Growing Up",
@@ -462,6 +475,19 @@
         category: "School & Growing Up",
         text: "What is the actual difference between being well-liked by a lot of people and being genuinely respected? Give examples of how each looks in real life."
       },
+      {
+        category: "School & Growing Up",
+        text: "Do grades actually measure how smart or capable someone is, or mostly how good they are at following instructions? Defend your take."
+      },
+      {
+        category: "School & Growing Up",
+        text: "At what point does trying to 'fit in' turn into losing your personality? Write about the line between adapting to people and faking who you are."
+      },
+      {
+        category: "School & Growing Up",
+        text: "Is it better to be really good at one single thing or pretty good at five different things? Pick a side and explain how it plays out in real life."
+      },
+
       // Entertainment & Culture
       {
         category: "Entertainment & Culture",
@@ -474,6 +500,226 @@
       {
         category: "Entertainment & Culture",
         text: "Imagine humanity had to lose either all music or all movies forever. Argue for which one you would save, covering how daily life and culture would change without the other."
+      },
+      {
+        category: "Entertainment & Culture",
+        text: "Do spoilers actually ruin a story, or is a truly good story still just as good even when you know the ending? Explain your reasoning."
+      },
+      {
+        category: "Entertainment & Culture",
+        text: "Has video game storytelling finally caught up to movies and books—or is there still something games just can't pull off as well?"
+      },
+      {
+        category: "Entertainment & Culture",
+        text: "Why do people love watching tragic, scary, or super depressing stories when they already try to avoid feeling bad in real life?"
+      },
+
+      // Psychology & Human Nature
+      {
+        category: "Psychology & Human Nature",
+        text: "Are people mostly shaped by where they grow up and who they hang out with, or are certain personality traits basically locked in from the start?"
+      },
+      {
+        category: "Psychology & Human Nature",
+        text: "Why is it so much easier to give great advice to a friend than to follow that exact same advice yourself?"
+      },
+      {
+        category: "Psychology & Human Nature",
+        text: "Is jealousy always a bad emotion, or can it sometimes be a useful signal that tells you what you actually care about?"
+      },
+      {
+        category: "Psychology & Human Nature",
+        text: "Do you think nostalgia is comforting, or is it a trap that makes the past look better than it really was?"
+      },
+      {
+        category: "Psychology & Human Nature",
+        text: "Are most people genuinely kind at their core, or are they mostly polite because of rules, reputation, and consequences?"
+      },
+
+      // Ethics & Big Questions
+      {
+        category: "Ethics & Big Questions",
+        text: "If you could know the exact date you would die, would you want to know? Walk through how it would change the way you actually live."
+      },
+      {
+        category: "Ethics & Big Questions",
+        text: "Is a small lie that protects someone's feelings actually a good thing, or does honesty matter more even when the truth stings?"
+      },
+      {
+        category: "Ethics & Big Questions",
+        text: "If someone does a really generous thing purely to look good on social media, does the good deed still count just as much?"
+      },
+      {
+        category: "Ethics & Big Questions",
+        text: "Should people be judged for the dumb things they posted or said five years ago, or should everyone get a real expiration date on past mistakes?"
+      },
+
+      // Hypotheticals & Sci-Fi
+      {
+        category: "Hypotheticals & Sci-Fi",
+        text: "If scientists invented a pill that let you safely skip sleep forever with zero health downsides, would taking it make life better or worse?"
+      },
+      {
+        category: "Hypotheticals & Sci-Fi",
+        text: "If you could instantly erase one minor inconvenience from human history forever, which one would create the biggest ripple effect?"
+      },
+      {
+        category: "Hypotheticals & Sci-Fi",
+        text: "Suppose humans discovered undeniable proof of intelligent alien life tomorrow, but we could never communicate with them. How would society actually change?"
+      },
+      {
+        category: "Hypotheticals & Sci-Fi",
+        text: "If you could live inside any fictional world for one full year—with zero plot armor—which one would you pick and how would you survive?"
+      },
+
+      // Society & Hot Takes
+      {
+        category: "Society & Hot Takes",
+        text: "Is 'hustle culture' actually inspiring people to succeed, or just convincing everyone to feel guilty whenever they relax?"
+      },
+      {
+        category: "Society & Hot Takes",
+        text: "Does money actually buy happiness past a certain point, or do rich people just trade everyday problems for weirder, bigger ones?"
+      },
+      {
+        category: "Society & Hot Takes",
+        text: "Pick one popular opinion that almost everyone agrees with, and argue why it is actually wrong or way more complicated than people admit."
+      },
+      {
+        category: "Society & Hot Takes",
+        text: "Are cities better for living an exciting, creative life, or do small towns give you something big cities completely destroy?"
+      },
+
+      // Relationships & Communication
+      {
+        category: "Relationships & Communication",
+        text: "Is it ever a good idea to stay friends with an ex, or does that almost always hold at least one person back from moving on?"
+      },
+      {
+        category: "Relationships & Communication",
+        text: "Why do people sometimes ghost someone instead of sending a simple honest text? Is ghosting ever justified, or is it always cowardly?"
+      },
+      {
+        category: "Relationships & Communication",
+        text: "What is the hardest part about keeping a long-distance friendship or relationship alive? Share whether you think distance tests love or just breaks it."
+      },
+      {
+        category: "Relationships & Communication",
+        text: "Do opposites really attract, or do people with the same core values and habits actually last way longer?"
+      },
+      {
+        category: "Relationships & Communication",
+        text: "Is arguing with someone a sign that a relationship is failing, or can healthy conflict actually make people closer?"
+      },
+
+      // Philosophy & Meaning
+      {
+        category: "Philosophy & Meaning",
+        text: "Do you think free will is actually real, or are all our choices just the result of our genes, upbringing, and past experiences?"
+      },
+      {
+        category: "Philosophy & Meaning",
+        text: "If life had no end and we lived forever, would things feel more meaningful because we could learn everything—or completely meaningless because nothing is urgent?"
+      },
+      {
+        category: "Philosophy & Meaning",
+        text: "Is it better to be brutally realistic and rarely disappointed, or wildly optimistic even when life proves you wrong?"
+      },
+      {
+        category: "Philosophy & Meaning",
+        text: "If you could erase every painful memory you've ever had, would you do it—even if it meant losing the lessons that shaped who you are?"
+      },
+      {
+        category: "Philosophy & Meaning",
+        text: "Do people create their own purpose in life, or is there something bigger they are supposed to discover?"
+      },
+
+      // Creativity & Work
+      {
+        category: "Creativity & Work",
+        text: "Is it smarter to turn your favorite hobby into your career, or does doing it for money eventually ruin the joy of it?"
+      },
+      {
+        category: "Creativity & Work",
+        text: "Do you think talent matters more than hard work, or is talent mostly just an excuse people use when they don't want to put in the hours?"
+      },
+      {
+        category: "Creativity & Work",
+        text: "Why do creative blocks happen—and is waiting for 'inspiration' actually helpful, or just a fancy word for procrastination?"
+      },
+      {
+        category: "Creativity & Work",
+        text: "Should people chase a job they're passionate about even if it pays poorly, or pick a stable, boring job that funds their actual life?"
+      },
+      {
+        category: "Creativity & Work",
+        text: "Is working completely from home the future of freedom, or does it slowly kill teamwork, social skills, and ambition?"
+      },
+
+      // History & The Future
+      {
+        category: "History & The Future",
+        text: "If you could drop one modern invention into the year 1500, which single object would change human history the fastest—and for better or worse?"
+      },
+      {
+        category: "History & The Future",
+        text: "Are we living through the best era in human history so far, or did past generations have something essential that we've completely lost?"
+      },
+      {
+        category: "History & The Future",
+        text: "If humanity actually colonizes Mars, should the people living there eventually become their own independent country with their own laws?"
+      },
+      {
+        category: "History & The Future",
+        text: "What is one everyday habit or trend from today that people 100 years from now will think was completely insane?"
+      },
+      {
+        category: "History & The Future",
+        text: "Do you think history actually repeats itself because humans never learn, or does every era just look similar from far away?"
+      },
+
+      // Sports, Competition & Ambition
+      {
+        category: "Sports, Competition & Ambition",
+        text: "Does healthy competition actually bring out the best in people, or does it mostly just fuel ego, stress, and unnecessary comparison?"
+      },
+      {
+        category: "Sports, Competition & Ambition",
+        text: "Is losing actually a better teacher than winning, or do people just say that to feel better after failing?"
+      },
+      {
+        category: "Sports, Competition & Ambition",
+        text: "At what point does ambition become unhealthy obsession? Use examples of people who pushed too far to achieve greatness."
+      },
+      {
+        category: "Sports, Competition & Ambition",
+        text: "Should professional athletes, streamers, and entertainers really be paid millions while teachers and nurses struggle—or is it just basic supply and demand?"
+      },
+
+      // Fun Debates & Wildcards
+      {
+        category: "Fun Debates & Wildcards",
+        text: "If you could instantly master any one language in the world or any one musical instrument, which would you pick and how would you actually use it?"
+      },
+      {
+        category: "Fun Debates & Wildcards",
+        text: "Is a morning person actually more productive than a night owl, or has society just unfairly built the entire schedule around early risers?"
+      },
+      {
+        category: "Fun Debates & Wildcards",
+        text: "If you had to live the exact same day on repeat for an entire year—with no consequences—what would you spend your time doing?"
+      },
+      {
+        category: "Fun Debates & Wildcards",
+        text: "Is traveling to see famous tourist landmarks actually worth it, or is it better to stay somewhere totally ordinary and live like a local?"
+      },
+      {
+        category: "Fun Debates & Wildcards",
+        text: "What is the most overrated piece of advice that adults constantly give to younger people?"
+      },
+      {
+        category: "Fun Debates & Wildcards",
+        text: "If you could hear everyone's honest thoughts about you for just five minutes, would you take the deal or refuse?"
       }
     ];
 
@@ -596,7 +842,7 @@
         el('loadingView').classList.add('hidden');
       } catch (err) {
         console.error('Boot error:', err);
-        el('loadingText').textContent = 'Could not connect to live sync. Please refresh.';
+        el('loadingText').textContent = `Could not connect to live sync: ${err.code || err.message || err}`;
       }
     }
 

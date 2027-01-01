@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BlindWrite — Live Two-Player Writing Duel</title>
+
+  <!-- Google Fonts: Inter (UI) & Lora (Editorial Writing) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Lora', 'Georgia', 'serif'],
+          },
+          colors: {
+            paper: {
+              bg: '#FAF9F6',
+              surface: '#FFFFFF',
+              border: '#E6E2DA',
+              text: '#1C1B19',
+              muted: '#6E6A63',
+              accent: '#2D5A4B',
+              accentHover: '#23473B',
+            },
+            obsidian: {
+              bg: '#141413',
+              surface: '#1D1C1A',
+              border: '#2E2C28',
+              text: '#ECE9E2',
+              muted: '#949087',
+              accent: '#5B9A84',
+              accentHover: '#6EB099',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Tone.js for gentle completion chime -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    body {
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    textarea::-webkit-scrollbar,
+    .compare-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    textarea::-webkit-scrollbar-track,
+    .compare-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    textarea::-webkit-scrollbar-thumb,
+    .compare-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(120, 115, 105, 0.25);
+      border-radius: 9999px;
+    }
+
+    .hl-sentence {
+      cursor: pointer;
+      border-radius: 0.25rem;
+      padding: 0.08rem 0.14rem;
+      transition: background-color 0.15s ease;
+    }
+    .hl-sentence:hover {
+      background-color: rgba(120, 115, 105, 0.12);
+    }
+    .hl-amber { background-color: rgba(245, 158, 11, 0.26) !important; }
+    .hl-emerald { background-color: rgba(16, 185, 129, 0.24) !important; }
+    .hl-rose { background-color: rgba(244, 63, 94, 0.22) !important; }
+
+    .focus-para-active .para-block {
+      opacity: 0.45;
+      transition: opacity 0.2s ease, background-color 0.2s ease;
+      border-radius: 0.5rem;
+      padding: 0.35rem 0.5rem;
+      margin-left: -0.5rem;
+      margin-right: -0.5rem;
+    }
+    .focus-para-active .para-block:hover {
+      opacity: 1 !important;
+      background-color: rgba(120, 115, 105, 0.06);
+    }
+
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .pulse-dot {
+      animation: softPulse 1.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-paper-bg text-paper-text dark:bg-obsidian-bg dark:text-obsidian-text font-sans min-h-screen flex flex-col antialiased selection:bg-paper-accent/20 dark:selection:bg-obsidian-accent/25">
+
+  <!-- ========================================================= -->
+  <!-- TOP HEADER                                                -->
+  <!-- ========================================================= -->
+  <header class="sticky top-0 z-30 bg-paper-bg/90 dark:bg-obsidian-bg/90 backdrop-blur-md border-b border-paper-border dark:border-obsidian-border">
+    <!-- Fixed 10:00 Timer Progress Bar -->
+    <div class="w-full h-1 bg-paper-border/60 dark:bg-obsidian-border/60 overflow-hidden">
+      <div
+        id="timerProgressBar"
+        class="h-full bg-paper-accent dark:bg-obsidian-accent transition-all duration-500 ease-linear"
+        style="width: 100%;"
+      ></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand + Role Badge -->
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-paper-accent dark:bg-obsidian-accent text-white flex items-center justify-center font-serif font-semibold text-base shadow-sm">
+          B
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-none">BlindWrite</h1>
+            <span
+              id="roleBadge"
+              class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-paper-surface dark:bg-obsidian-surface border border-paper-border dark:border-obsidian-border text-paper-muted dark:text-obsidian-muted"
+            >
+              Connecting...
+            </span>
+          </div>
+          <p id="phaseBadge" class="text-[11px] text-paper-muted dark:text-obsidian-muted mt-0.5 font-medium">
+            Fixed 10-minute blind duel
+          </p>
+        </div>
+      </div>
+
+      <!-- Center Fixed 10:00 Timer Controls -->
+      <div class="flex items-center gap-2 bg-paper-surface dark:bg-obsidian-surface border border-paper-border dark:border-obsidian-border rounded-xl px-3 py-1.5 shadow-sm">
+        <span id="timerStatusDot" class="w-2 h-2 rounded-full bg-paper-muted/40 dark:bg-obsidian-muted/40"></span>
+        <span id="timerDisplay" class="font-mono text-sm sm:text-base font-semibold tabular-nums min-w-[3.4rem] text-center">
+          10:00
+        </span>
+        <!-- Host-Only Start Timer Button -->
+        <button
+          id="timerStartBtn"
+          type="button"
+          class="hidden text-xs font-semibold px-3 py-1 rounded-lg bg-paper-accent hover:bg-paper-accentHover dark:bg-obsidian-accent dark:hover:bg-obsidian-accentHover text-white transition-colors"
+        >
+          Start Timer
+        </button>
+        <!-- Guest Waiting Indicator -->
+        <span
+          id="guestTimerWaitLabel"
+          class="hidden text-[11px] font-medium text-paper-muted dark:text-obsidian-muted pl-1 border-l border-paper-border dark:border-obsidian-border"
+        >
+          Waiting for host...
+        </span>
+      </div>
+
+      <!-- Right Controls: Direct Invite Link + Theme Toggle -->
+      <div class="flex items-center gap-2">
+        <button
+          id="copyInviteBtn"
+          type="button"
+          class="text-xs font-semibold px-3.5 py-2 rounded-xl border border-paper-border dark:border-obsidian-border bg-paper-surface dark:bg-obsidian-surface hover:bg-black/5 dark:hover:bg-white/5 transition-colors flex items-center gap-1.5"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+          </svg>
+          Copy Invite Link
+        </button>
+
+        <button
+          id="themeToggleBtn"
+          type="button"
+          class="p-2 rounded-xl border border-paper-border dark:border-obsidian-border bg-paper-surface dark:bg-obsidian-surface text-paper-muted hover:text-paper-text dark:text-obsidian-muted dark:hover:text-obsidian-text transition-colors"
+          aria-label="Toggle dark/light theme"
+          title="Toggle Warm Paper / Dark Editorial"
+        >
+          <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5"></circle>
+            <path stroke-linecap="round" d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+          </svg>
+          <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- MAIN CONTAINER                                            -->
+  <!-- ========================================================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+
+    <!-- LOADING OVERLAY -->
+    <section id="loadingView" class="flex-1 flex flex-col items-center justify-center py-20 text-center">
+      <div class="w-10 h-10 rounded-xl bg-paper-accent/15 dark:bg-obsidian-accent/20 text-paper-accent dark:text-obsidian-accent flex items-center justify-center font-serif font-semibold text-lg mb-4 pulse-dot">
+        B
+      </div>
+      <p id="loadingText" class="text-sm font-medium text-paper-muted dark:text-obsidian-muted">
+        Setting up your room...
+      </p>
+    </section>
+
+    <!-- 1. BLIND WRITING PHASE VIEW -->
+    <section id="writingView" class="hidden flex-1 flex flex-col gap-5">
+      <!-- Prompt Bar (Host edits, Guest reads) -->
+      <div class="bg-paper-surface dark:bg-obsidian-surface border border-paper-border dark:border-obsidian-border rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-paper-muted dark:text-obsidian-muted">
+              Shared Prompt
+            </span>
+            <span id="promptCategoryBadge" class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-paper-bg dark:bg-obsidian-bg border border-paper-border dark:border-obsidian-border text-paper-muted dark:text-obsidian-muted">
+              Technology &amp; Everyday Life
+            </span>
+          </div>
+
+          <button
+            id="randomPromptBtn"
+            type="button"
+            class="hidden text-xs font-semibold text-paper-accent dark:text-obsidian-accent hover:underline flex items-center gap-1"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+            Random Prompt
+          </button>
+        </div>
+
+        <!-- Host Editable Prompt Input -->
+        <textarea
+          id="promptInput"
+          rows="2"
+          placeholder="Write a custom prompt or click Random Prompt..."
+          class="hidden w-full px-3.5 py-2.5 rounded-xl border border-paper-border dark:border-obsidian-border bg-paper-bg dark:bg-obsidian-bg text-sm sm:text-[15px] font-serif leading-snug resize-none focus:outline-none focus:ring-2 focus:ring-paper-accent/40 dark:focus:ring-obsidian-accent/40 transition"
+        ></textarea>
+
+        <!-- Guest Read-Only Prompt Display -->
+        <p
+          id="promptReadOnly"
+          class="hidden font-serif text-base sm:text-lg leading-relaxed text-paper-text dark:text-obsidian-text"
+        ></p>
+      </div>
+
+      <!-- Two-Column Workspace: Your Private Editor + Partner's Blind Status -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 flex-1">
+        <!-- Your Private Writing Editor -->
+        <div class="lg:col-span-2 flex flex-col bg-paper-surface dark:bg-obsidian-surface border border-paper-border dark:border-obsidian-border rounded-2xl shadow-sm overflow-hidden min-h-[430px]">
+          <div class="px-5 py-3 border-b border-paper-border/70 dark:border-obsidian-border/70 flex flex-wrap items-center justify-between gap-2 bg-paper-bg/40 dark:bg-obsidian-bg/40">
+            <div class="flex items-center gap-2">
+              <span id="mySlotDot" class="w-2.5 h-2.5 rounded-full bg-paper-accent dark:bg-obsidian-accent"></span>
+              <h2 id="myEditorLabel" class="text-sm font-semibold">You</h2>
+              <span id="myLockBadge" class="hidden text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+                Locked &amp; Ready
+              </span>
+            </div>
+          </div>
+
+          <textarea
+            id="myEditor"
+            placeholder="Write your response here. Your partner cannot see your words until the reveal."
+            class="flex-1 w-full p-5 sm:p-7 bg-transparent font-serif text-base sm:text-[17px] leading-[1.82] resize-none focus:outline-none"
+          ></textarea>
+
+          <div class="px-5 py-3.5 border-t border-paper-border/70 dark:border-obsidian-border/70 flex flex-wrap items-center justify-between gap-3 bg-paper-bg/30 dark:bg-obsidian-bg/30">
+            <p class="text-xs text-paper-muted dark:text-obsidian-muted">
+              <span id="syncIndicator">Synced live</span> · Your draft stays hidden until reveal.
+            </p>
+            <button
+              id="lockInBtn"
+              type="button"
+              class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-paper-accent hover:bg-paper-accentHover dark:bg-obsidian-accent dark:hover:bg-obsidian-accentHover text-white shadow-sm transition"
+            >
+              Lock In &amp; Reveal
+            </button>
+          </div>
+        </div>
+
+        <!-- Partner Blind Status Card -->
+        <div class="flex flex-col bg-paper-surface dark:bg-obsidian-surface border border-paper-border dark:border-obsidian-border rounded-2xl p-5 sm:p-6 shadow-sm justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-5">
+              <div class="flex items-center gap-2">
+                <span id="oppSlotDot" class="w-2.5 h-2.5 rounded-full bg-amber-600/80 dark:bg-amber-400/80"></span>
+                <h3 id="oppLabel" class="text-sm font-semibold">Partner</h3>
+              </div>
+              <span id="oppStatusPill" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-paper-bg dark:bg-obsidian-bg border border-paper-border dark:border-obsidian-border text-paper-muted dark:text-obsidian-muted">
+                <span id="oppStatusDot" class="w-1.5 h-1.5 rounded-full bg-paper-muted/50"></span>
+                <span id="oppStatusText">Waiting...</span>
+              </span>
+            </div>
+
+            <!-- Masked Privacy Box -->
+            <div class="rounded-2xl border border-dashed border-paper-border dark:border-obsidian-border bg-paper-bg/60 dark:bg-obsidian-bg/60 p-6 text-center">
+              <div class="w-11 h-11 rounded-full bg-paper-surface dark:bg-obsidian-surface border border-paper-border dark:border-obsidian-border flex items-center justify-center mx-auto mb-3 text-paper-muted dark:text-obsidian-muted">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0110 0v4"></path>
+                </svg>
+              </div>
+              <p class="text-sm font-semibold mb-1">Draft is sealed</p>
+              <p class="text-xs text-paper-muted dark:text-obsidian-muted leading-relaxed">
+                Unlocks automatically once <strong>both writers</strong> click Lock In &amp; Reveal or when the 10:00 timer hits 0:00.
+              </p>
+            </div>
+          </div>
+
+          <!-- Quick Invite Footer (Host convenience) -->
+          <div id="inviteCardFooter" class="mt-6 pt-4 border-t border-paper-border/70 dark:border-obsidian-border/70">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-paper-muted dark:text-obsidian-muted mb-2">
+              Direct Invite Link
+            </p>
+            <button
+              id="copyInviteCardBtn"
+              type="button"
+              class="w-full py-2.5 rounded-xl text-xs font-semibold border border-paper-border dark:border-obsidian-border bg-paper-bg dark:bg-obsidian-bg hover:bg-black/5 dark:hover:bg-white/5 transition"
+            >
+              Copy Link for Your Friend
+            </button>
+            <p class="text-[11px] text-paper-muted dark:text-obsidian-muted mt-2 text-center">
+              Opening the link puts them straight into this room.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. REVEAL & COMPARE PHASE VIEW -->
+    <section id="compareView" class="hidden flex-1 flex flex-col gap-4">
+      <!-- Compare Toolbar -->
+      <div class="bg-paper-surface dark:bg-obsidian-surface border border-paper-border dark:border-obsidian-border rounded-2xl p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="highlightModeBtn"
+            type="button"
+            class="text-xs font-medium px-3 py-1.5 rounded-xl border border-paper-border dark:border-obsidian-border hover:bg-black/5 dark:hover:bg-white/5 transition flex items-center gap-1.5"
+          >
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            Highlight Mode: Off
+          </button>
+
+          <div id="highlightColors" class="hidden items-center gap-1.5 pl-1">
+            <button data-hl="hl-amber" class="hl-swatch w-5 h-5 rounded-full bg-amber-400 ring-2 ring-offset-1 ring-amber-600 dark:ring-offset-obsidian-surface" title="Amber"></button>
+            <button data-hl="hl-emerald" class="hl-swatch w-5 h-5 rounded-full bg-emerald-400 opacity-60 hover:opacity-100" title="Emerald"></button>
+            <button data-hl="hl-rose" class="hl-swatch w-5 h-5 rounded-full bg-rose-400 opacity-60 hover:opacity-100" title="Rose"></button>
+          </div>
+
+          <button
+            id="focusParaBtn"
+            type="button"
+            class="text-xs font-medium px-3 py-1.5 rounded-xl border border-paper-border dark:border-obsidian-border hover:bg-black/5 dark:hover:bg-white/5 transition"
+          >
+            Focus Paragraph: Off
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button
+            id="copyJudgePromptBtn"
+            type="button"
+            class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-paper-accent hover:bg-paper-accentHover dark:bg-obsidian-accent dark:hover:bg-obsidian-accentHover text-white shadow-sm transition flex items-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+            </svg>
+            Copy AI Judge Prompt
+          </button>
+          <!-- Host-only New Round button -->
+          <button
+            id="newRoundBtn"
+            type="button"
+            class="hidden text-xs font-semibold px-3.5 py-2 rounded-xl border border-paper-border dark:border-obsidian-border bg-paper-bg dark:bg-obsidian-bg hover:bg-black/5 dark:hover:bg-white/5 transition"
+          >
+            New Round
+          </button>
+        </div>
+      </div>
+
+      <!-- Prompt Echo -->
+      <div class="px-1">
+        <p class="text-[11px] uppercase tracking-wider font-semibold text-paper-muted dark:text-obsidian-muted mb-1">Prompt</p>
+        <p id="comparePromptText" class="font-serif italic text-base sm:text-lg text-paper-text/90 dark:text-obsidian-text/90"></p>
+      </div>
+
+      <!-- Side-by-Side Essays -->
+      <div id="compareColumns" class="grid grid-cols-1 md:grid-cols-2 gap-5 flex-1">
+        <article class="bg-paper-surface dark:bg-obsidian-surface border border-paper-border dark:border-obsidian-border rounded-2xl p-6 sm:p-7 shadow-sm flex flex-col">
+          <div class="flex items-center gap-2 border-b border-paper-border/70 dark:border-obsidian-border/70 pb-3 mb-5">
+            <span class="w-2.5 h-2.5 rounded-full bg-paper-accent dark:bg-obsidian-accent"></span>
+            <h3 class="font-semibold text-base">Host (Writer A)</h3>
+          </div>
+          <div id="compareBodyA" class="compare-scroll font-serif text-base sm:text-[17px] leading-[1.82] space-y-4 overflow-y-auto flex-1"></div>
+        </article>
+
+        <article class="bg-paper-surface dark:bg-obsidian-surface border border-paper-border dark:border-obsidian-border rounded-2xl p-6 sm:p-7 shadow-sm flex flex-col">
+          <div class="flex items-center gap-2 border-b border-paper-border/70 dark:border-obsidian-border/70 pb-3 mb-5">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-600/80 dark:bg-amber-400/80"></span>
+            <h3 class="font-semibold text-base">Guest (Writer B)</h3>
+          </div>
+          <div id="compareBodyB" class="compare-scroll font-serif text-base sm:text-[17px] leading-[1.82] space-y-4 overflow-y-auto flex-1"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-paper-text text-paper-surface dark:bg-obsidian-text dark:text-obsidian-bg text-xs font-medium shadow-lg opacity-0 translate-y-2 transition-all duration-200"
+  >
+    Done
+  </div>
+
+  <!-- Firebase & App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Fixed 10-minute timer constant (600 seconds)
+    const FIXED_DURATION_SECONDS = 600;
+
+    // ---------------------------------------------------------
+    // 1. Curated 15–20 Sentence Mini-Essay Prompts (Teen-Friendly)
+    // ---------------------------------------------------------
+    const PROMPTS = [
+      // Technology & Everyday Life
+      {
+        category: "Technology & Everyday Life",
+        text: "Does social media actually help people find their crowd, or does it mostly make everyone feel like they are performing? Explain both sides and pick which one you think is stronger."
+      },
+      {
+        category: "Technology & Everyday Life",
+        text: "If you had to redesign smartphones to make them healthier for people without making them boring or useless, what three changes would you make and why?"
+      },
+      {
+        category: "Technology & Everyday Life",
+        text: "If an AI writes a great song or paints a cool picture, does it still count as art? Walk through what actually makes something art in your view."
+      },
+      // School & Growing Up
+      {
+        category: "School & Growing Up",
+        text: "Pick one thing schools spend way too much time teaching and one real-life skill they completely ignore. Make a case for swapping them."
+      },
+      {
+        category: "School & Growing Up",
+        text: "Can an online friendship ever be just as real as an in-person one? Compare what each type gives you—and what each one is missing."
+      },
+      {
+        category: "School & Growing Up",
+        text: "What is the actual difference between being well-liked by a lot of people and being genuinely respected? Give examples of how each looks in real life."
+      },
+      // Entertainment & Culture
+      {
+        category: "Entertainment & Culture",
+        text: "Pick a movie, show, or game villain who is way more interesting than the hero. Break down what makes a bad guy fun to watch—and why heroes often feel boring by comparison."
+      },
+      {
+        category: "Entertainment & Culture",
+        text: "Why do studios keep remaking old movies and making endless sequels instead of new stories? Decide whether audiences are mostly to blame or the companies."
+      },
+      {
+        category: "Entertainment & Culture",
+        text: "Imagine humanity had to lose either all music or all movies forever. Argue for which one you would save, covering how daily life and culture would change without the other."
+      }
+    ];
+
+    // ---------------------------------------------------------
+    // 2. Environment & State
+    // ---------------------------------------------------------
+    const STANDALONE_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDiEHUNRTzfXPekqIZhj6nz_rqp4z0Xor4",
+      authDomain: "blindwrite-71d0d.firebaseapp.com",
+      projectId: "blindwrite-71d0d",
+      storageBucket: "blindwrite-71d0d.firebasestorage.app",
+      messagingSenderId: "639906639489",
+      appId: "1:639906639489:web:e41408c8a0e9d23a192780",
+      measurementId: "G-5WW271P79M"
+    };
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'blindwrite-live';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let roomUnsubscribe = null;
+    let localTimerInterval = null;
+    let textSyncTimeout = null;
+    let promptTimeout = null;
+    let lastRoomData = null;
+
+    const state = {
+      roomId: null,
+      role: 'host', // 'host' (Writer A) | 'guest' (Writer B)
+      highlightMode: false,
+      highlightColor: 'hl-amber',
+      focusPara: false,
+      chimePlayedForRound: false,
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function roomDocRef(id) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'blindwrite_sessions', id);
+    }
+
+    function generateRoomId() {
+      if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+        return crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+      }
+      return Math.random().toString(36).slice(2, 14);
+    }
+
+    function getInviteUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', state.roomId);
+      return url.toString();
+    }
+
+    // ---------------------------------------------------------
+    // 3. Auto-Boot: Host Creates Room, Guest Joins via ?room=
+    // ---------------------------------------------------------
+    async function boot() {
+      try {
+        let firebaseConfig = null;
+        if (typeof __firebase_config !== 'undefined') {
+          firebaseConfig = JSON.parse(__firebase_config);
+        } else if (STANDALONE_FIREBASE_CONFIG) {
+          firebaseConfig = STANDALONE_FIREBASE_CONFIG;
+        } else {
+          el('loadingText').textContent = 'To go live, paste your Firebase config into STANDALONE_FIREBASE_CONFIG in index.html.';
+          return;
+        }
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUser = auth.currentUser;
+        if (!currentUser) return;
+
+        const params = new URLSearchParams(window.location.search);
+        const urlRoomId = params.get('room');
+
+        if (urlRoomId) {
+          // Guest path: join existing room directly (no lobby / no code entry)
+          state.roomId = urlRoomId;
+          state.role = 'guest';
+          const snap = await getDoc(roomDocRef(urlRoomId));
+          if (!snap.exists()) {
+            // Fallback: initialize room if link points to an expired/missing session
+            await createSessionDoc(urlRoomId);
+            state.role = 'host';
+          } else {
+            await updateDoc(roomDocRef(urlRoomId), {
+              'writerB.active': true,
+            });
+          }
+        } else {
+          // Host path: automatically create a new session & update URL
+          const newId = generateRoomId();
+          state.roomId = newId;
+          state.role = 'host';
+          await createSessionDoc(newId);
+
+          // Only update the browser URL when not running inside a sandboxed blob: preview
+          if (window.location.protocol !== 'blob:') {
+            try {
+              const url = new URL(window.location.href);
+              url.searchParams.set('room', newId);
+              window.history.replaceState({}, '', url.toString());
+            } catch (e) {
+              console.warn('Could not update URL history:', e);
+            }
+          }
+        }
+
+        configureRoleUI();
+        subscribeToRoom(state.roomId);
+        startLocalTimerLoop();
+        el('loadingView').classList.add('hidden');
+      } catch (err) {
+        console.error('Boot error:', err);
+        el('loadingText').textContent = 'Could not connect to live sync. Please refresh.';
+      }
+    }
+
+    async function createSessionDoc(id) {
+      const initialPrompt = PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
+      await setDoc(roomDocRef(id), {
+        phase: 'write', // 'write' | 'compare'
+        prompt: initialPrompt.text,
+        promptCategory: initialPrompt.category,
+        durationSeconds: FIXED_DURATION_SECONDS,
+        timerRunning: false,
+        timerEndsAt: null,
+        updatedAt: Date.now(),
+        writerA: {
+          text: '',
+          words: 0,
+          sentences: 0,
+          locked: false,
+          active: true,
+        },
+        writerB: {
+          text: '',
+          words: 0,
+          sentences: 0,
+          locked: false,
+          active: false,
+        },
+      });
+    }
+
+    function configureRoleUI() {
+      const isHost = state.role === 'host';
+      el('roleBadge').textContent = isHost ? 'Host · Writer A' : 'Guest · Writer B';
+
+      // Prompt controls: Host can edit & randomize; Guest sees read-only text
+      el('randomPromptBtn').classList.toggle('hidden', !isHost);
+      el('promptInput').classList.toggle('hidden', !isHost);
+      el('promptReadOnly').classList.toggle('hidden', isHost);
+
+      // Host-only New Round button in compare view
+      el('newRoundBtn').classList.toggle('hidden', !isHost);
+
+      // Editor labels
+      el('myEditorLabel').textContent = isHost ? 'You (Host · Writer A)' : 'You (Guest · Writer B)';
+      el('oppLabel').textContent = isHost ? 'Guest (Writer B)' : 'Host (Writer A)';
+
+      el('mySlotDot').className = isHost
+        ? 'w-2.5 h-2.5 rounded-full bg-paper-accent dark:bg-obsidian-accent'
+        : 'w-2.5 h-2.5 rounded-full bg-amber-600/80 dark:bg-amber-400/80';
+
+      el('oppSlotDot').className = isHost
+        ? 'w-2.5 h-2.5 rounded-full bg-amber-600/80 dark:bg-amber-400/80'
+        : 'w-2.5 h-2.5 rounded-full bg-paper-accent dark:bg-obsidian-accent';
+
+      el('inviteCardFooter').classList.toggle('hidden', !isHost);
+    }
+
+    function subscribeToRoom(id) {
+      if (roomUnsubscribe) roomUnsubscribe();
+      roomUnsubscribe = onSnapshot(
+        roomDocRef(id),
+        (snapshot) => {
+          if (!snapshot.exists()) return;
+          const data = snapshot.data();
+          lastRoomData = data;
+          renderRoom(data);
+        },
+        (err) => {
+          console.error('Snapshot error:', err);
+          showToast('Live sync interrupted.');
+        }
+      );
+    }
+
+    // ---------------------------------------------------------
+    // 4. Utilities
+    // ---------------------------------------------------------
+    function formatTime(sec) {
+      const safe = Math.max(0, Math.floor(sec));
+      const m = Math.floor(safe / 60);
+      const s = safe % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function showToast(msg) {
+      const t = el('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0', 'translate-y-2');
+      t.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => {
+        t.classList.add('opacity-0', 'translate-y-2');
+        t.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function copyText(text, successMsg) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('Could not copy automatically.');
+      }
+      document.body.removeChild(temp);
+    }
+
+    async function playChime() {
+      try {
+        await Tone.start();
+        const synth = new Tone.Synth({
+          oscillator: { type: 'sine' },
+          envelope: { attack: 0.04, decay: 0.6, sustain: 0.1, release: 1.4 },
+        }).toDestination();
+        const now = Tone.now();
+        synth.triggerAttackRelease('C5', '0.45', now);
+        synth.triggerAttackRelease('E5', '0.55', now + 0.16);
+        synth.triggerAttackRelease('G5', '0.9', now + 0.34);
+      } catch (e) {
+        // Ignore if browser blocked autoplay
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 5. Render Room (Strictly Blind during 'write')
+    // ---------------------------------------------------------
+    function renderRoom(data) {
+      const isHost = state.role === 'host';
+      const me = isHost ? data.writerA : data.writerB;
+      const opp = isHost ? data.writerB : data.writerA;
+
+      // Sync prompt
+      el('promptCategoryBadge').textContent = data.promptCategory || 'Custom Prompt';
+      if (isHost) {
+        if (document.activeElement !== el('promptInput')) {
+          el('promptInput').value = data.prompt || '';
+        }
+      } else {
+        el('promptReadOnly').textContent = data.prompt || '';
+      }
+
+      // Sync my editor cleanly when reset (e.g., New Round)
+      if (document.activeElement !== el('myEditor') && me.text !== el('myEditor').value) {
+        el('myEditor').value = me.text || '';
+      }
+
+      el('myLockBadge').classList.toggle('hidden', !me.locked);
+      el('myEditor').readOnly = !!me.locked;
+      el('lockInBtn').textContent = me.locked ? 'Unlock Draft' : 'Lock In & Reveal';
+
+      // Partner blind status ONLY (never text during write phase)
+      if (opp.locked) {
+        el('oppStatusText').textContent = 'Locked & Ready';
+        el('oppStatusDot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+      } else if ((opp.text || '').trim().length > 0) {
+        el('oppStatusText').textContent = 'Writing...';
+        el('oppStatusDot').className = 'w-1.5 h-1.5 rounded-full bg-amber-500 pulse-dot';
+      } else if (opp.active) {
+        el('oppStatusText').textContent = 'Connected';
+        el('oppStatusDot').className = 'w-1.5 h-1.5 rounded-full bg-sky-500';
+      } else {
+        el('oppStatusText').textContent = 'Waiting...';
+        el('oppStatusDot').className = 'w-1.5 h-1.5 rounded-full bg-paper-muted/50';
+      }
+
+      // Phase views
+      if (data.phase === 'compare') {
+        el('writingView').classList.add('hidden');
+        el('compareView').classList.remove('hidden');
+        el('phaseBadge').textContent = 'Reveal & Compare Phase';
+        renderCompareView(data);
+      } else {
+        el('compareView').classList.add('hidden');
+        el('writingView').classList.remove('hidden');
+        el('phaseBadge').textContent = 'Blind Writing Phase · 10:00';
+        state.chimePlayedForRound = false;
+      }
+
+      updateTimerUI(data);
+    }
+
+    // ---------------------------------------------------------
+    // 6. Fixed 10-Minute Timer (Host Starts for Both)
+    // ---------------------------------------------------------
+    function computeRemaining(data) {
+      if (!data) return FIXED_DURATION_SECONDS;
+      if (data.phase === 'compare') return 0;
+      if (data.timerRunning && data.timerEndsAt) {
+        return Math.max(0, Math.ceil((data.timerEndsAt - Date.now()) / 1000));
+      }
+      return FIXED_DURATION_SECONDS;
+    }
+
+    function updateTimerUI(data) {
+      const isHost = state.role === 'host';
+      const rem = computeRemaining(data);
+      el('timerDisplay').textContent = formatTime(rem);
+
+      const pct = Math.min(100, (rem / FIXED_DURATION_SECONDS) * 100);
+      el('timerProgressBar').style.width = `${pct}%`;
+
+      if (data.phase === 'compare') {
+        el('timerStartBtn').classList.add('hidden');
+        el('guestTimerWaitLabel').classList.add('hidden');
+        el('timerStatusDot').className = 'w-2 h-2 rounded-full bg-emerald-500';
+      } else if (data.timerRunning) {
+        el('timerStartBtn').classList.add('hidden');
+        el('guestTimerWaitLabel').classList.add('hidden');
+        el('timerStatusDot').className = 'w-2 h-2 rounded-full bg-paper-accent dark:bg-obsidian-accent pulse-dot';
+      } else {
+        el('timerStatusDot').className = 'w-2 h-2 rounded-full bg-paper-muted/40 dark:bg-obsidian-muted/40';
+        el('timerStartBtn').classList.toggle('hidden', !isHost);
+        el('guestTimerWaitLabel').classList.toggle('hidden', isHost);
+      }
+    }
+
+    function startLocalTimerLoop() {
+      clearInterval(localTimerInterval);
+      localTimerInterval = setInterval(async () => {
+        if (!lastRoomData) return;
+        updateTimerUI(lastRoomData);
+
+        if (lastRoomData.timerRunning && lastRoomData.phase === 'write') {
+          const rem = computeRemaining(lastRoomData);
+          if (rem <= 0) {
+            if (!state.chimePlayedForRound) {
+              state.chimePlayedForRound = true;
+              playChime();
+              showToast("Time's up! Revealing both essays...");
+            }
+            if (currentUser && state.roomId) {
+              await updateDoc(roomDocRef(state.roomId), {
+                timerRunning: false,
+                timerEndsAt: null,
+                phase: 'compare',
+              });
+            }
+          }
+        }
+      }, 500);
+    }
+
+    // ---------------------------------------------------------
+    // 7. Reveal & Compare Rendering
+    // ---------------------------------------------------------
+    function renderCompareText(containerEl, rawText) {
+      containerEl.innerHTML = '';
+      const cleaned = (rawText || '').trim();
+      if (!cleaned) {
+        const empty = document.createElement('p');
+        empty.className = 'italic text-paper-muted dark:text-obsidian-muted text-sm';
+        empty.textContent = 'No text submitted for this round.';
+        containerEl.appendChild(empty);
+        return;
+      }
+
+      const paragraphs = cleaned.split(/\n\s*\n/);
+      paragraphs.forEach((para) => {
+        const pEl = document.createElement('p');
+        pEl.className = 'para-block';
+
+        const sentences = para.replace(/\n/g, ' ').match(/[^.!?]+[.!?]*\s*/g) || [para];
+        sentences.forEach((sent) => {
+          const span = document.createElement('span');
+          span.className = 'hl-sentence';
+          span.textContent = sent;
+          span.addEventListener('click', () => {
+            if (!state.highlightMode) return;
+            if (span.classList.contains(state.highlightColor)) {
+              span.classList.remove('hl-amber', 'hl-emerald', 'hl-rose');
+            } else {
+              span.classList.remove('hl-amber', 'hl-emerald', 'hl-rose');
+              span.classList.add(state.highlightColor);
+            }
+          });
+          pEl.appendChild(span);
+        });
+        containerEl.appendChild(pEl);
+      });
+    }
+
+    function renderCompareView(data) {
+      el('comparePromptText').textContent = data.prompt || 'Open prompt';
+
+      renderCompareText(el('compareBodyA'), data.writerA?.text);
+      renderCompareText(el('compareBodyB'), data.writerB?.text);
+    }
+
+    // ---------------------------------------------------------
+    // 8. Event Listeners
+    // ---------------------------------------------------------
+    el('copyInviteBtn').addEventListener('click', () => copyText(getInviteUrl(), 'Invite link copied!'));
+    el('copyInviteCardBtn').addEventListener('click', () => copyText(getInviteUrl(), 'Invite link copied!'));
+
+    // Host: Start fixed 10:00 timer for both writers simultaneously
+    el('timerStartBtn').addEventListener('click', async () => {
+      if (state.role !== 'host' || !state.roomId || !currentUser) return;
+      await updateDoc(roomDocRef(state.roomId), {
+        timerRunning: true,
+        timerEndsAt: Date.now() + FIXED_DURATION_SECONDS * 1000,
+      });
+      showToast('10:00 timer started for both writers!');
+    });
+
+    // Host: Random prompt
+    el('randomPromptBtn').addEventListener('click', async () => {
+      if (state.role !== 'host' || !state.roomId || !currentUser) return;
+      const current = el('promptInput').value.trim();
+      const pool = PROMPTS.filter((p) => p.text !== current);
+      const next = pool[Math.floor(Math.random() * pool.length)];
+      el('promptInput').value = next.text;
+      await updateDoc(roomDocRef(state.roomId), {
+        prompt: next.text,
+        promptCategory: next.category,
+      });
+    });
+
+    // Host: Custom prompt sync
+    el('promptInput').addEventListener('input', () => {
+      if (state.role !== 'host') return;
+      clearTimeout(promptTimeout);
+      promptTimeout = setTimeout(async () => {
+        if (!state.roomId || !currentUser) return;
+        await updateDoc(roomDocRef(state.roomId), {
+          prompt: el('promptInput').value,
+          promptCategory: 'Custom Prompt',
+        });
+      }, 350);
+    });
+
+    // Draft live sync (partner UI only displays status until reveal)
+    el('myEditor').addEventListener('input', () => {
+      const text = el('myEditor').value;
+      el('syncIndicator').textContent = 'Saving...';
+
+      clearTimeout(textSyncTimeout);
+      textSyncTimeout = setTimeout(async () => {
+        if (!state.roomId || !currentUser) return;
+        const slotKey = state.role === 'host' ? 'writerA' : 'writerB';
+        try {
+          await updateDoc(roomDocRef(state.roomId), {
+            [`${slotKey}.text`]: text,
+          });
+          el('syncIndicator').textContent = 'Synced live';
+        } catch (err) {
+          el('syncIndicator').textContent = 'Sync error';
+        }
+      }, 300);
+    });
+
+    // Lock In & Reveal
+    el('lockInBtn').addEventListener('click', async () => {
+      if (!state.roomId || !lastRoomData || !currentUser) return;
+      const slotKey = state.role === 'host' ? 'writerA' : 'writerB';
+      const oppKey = state.role === 'host' ? 'writerB' : 'writerA';
+      const nextLocked = !lastRoomData[slotKey]?.locked;
+      const oppLocked = !!lastRoomData[oppKey]?.locked;
+
+      const updates = {
+        [`${slotKey}.locked`]: nextLocked,
+        [`${slotKey}.text`]: el('myEditor').value,
+      };
+
+      if (nextLocked && oppLocked) {
+        updates.phase = 'compare';
+        updates.timerRunning = false;
+        updates.timerEndsAt = null;
+        playChime();
+      }
+      await updateDoc(roomDocRef(state.roomId), updates);
+    });
+
+    // Compare toolbar: Highlight Mode
+    el('highlightModeBtn').addEventListener('click', () => {
+      state.highlightMode = !state.highlightMode;
+      el('highlightModeBtn').innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Highlight Mode: ${state.highlightMode ? 'On' : 'Off'}`;
+      el('highlightColors').classList.toggle('hidden', !state.highlightMode);
+      el('highlightColors').classList.toggle('flex', state.highlightMode);
+      if (state.highlightMode) showToast('Click any sentence to highlight it.');
+    });
+
+    document.querySelectorAll('.hl-swatch').forEach((swatch) => {
+      swatch.addEventListener('click', () => {
+        state.highlightColor = swatch.dataset.hl;
+        document.querySelectorAll('.hl-swatch').forEach((s) => {
+          s.classList.remove('ring-2', 'ring-offset-1', 'opacity-100');
+          s.classList.add('opacity-60');
+        });
+        swatch.classList.remove('opacity-60');
+        swatch.classList.add('ring-2', 'ring-offset-1', 'opacity-100');
+      });
+    });
+
+    // Compare toolbar: Focus Paragraph
+    el('focusParaBtn').addEventListener('click', () => {
+      state.focusPara = !state.focusPara;
+      el('focusParaBtn').textContent = `Focus Paragraph: ${state.focusPara ? 'On' : 'Off'}`;
+      el('compareColumns').classList.toggle('focus-para-active', state.focusPara);
+    });
+
+    // Compare toolbar: AI Judge Prompt (Anonymized)
+    el('copyJudgePromptBtn').addEventListener('click', () => {
+      if (!lastRoomData) return;
+      const promptText = lastRoomData.prompt || 'Open prompt';
+      const textA = (lastRoomData.writerA?.text || '').trim() || '[No text submitted]';
+      const textB = (lastRoomData.writerB?.text || '').trim() || '[No text submitted]';
+
+      const rubric = `Act as an objective, blunt writing judge. Compare **Text A** and **Text B**, written blindly as 15–20 sentence mini-essays in 10 minutes for the same prompt: "${promptText}".
+
+Score both from 1–10 on these criteria, with a crisp 1-sentence justification for each:
+1. **Clarity & Economy** (clear point, zero fluff)
+2. **Structure & Flow** (opening, progression, wrap-up)
+3. **Depth / Originality** (strength of the angle or example)
+4. **Voice & Readability** (natural rhythm, word choice)
+
+Then declare a clear winner for this round, name **one specific weakness** in each piece, and quote **the single best sentence** from either text. Do not be overly polite.
+
+---
+**TEXT A:**
+${textA}
+
+---
+**TEXT B:**
+${textB}`;
+
+      copyText(rubric, 'AI Judge prompt copied!');
+    });
+
+    // Host-only: New Round (keeps same link, resets timer to 10:00)
+    el('newRoundBtn').addEventListener('click', async () => {
+      if (state.role !== 'host' || !state.roomId || !currentUser) return;
+      el('myEditor').value = '';
+      await updateDoc(roomDocRef(state.roomId), {
+        phase: 'write',
+        durationSeconds: FIXED_DURATION_SECONDS,
+        timerRunning: false,
+        timerEndsAt: null,
+        'writerA.text': '',
+        'writerA.words': 0,
+        'writerA.sentences': 0,
+        'writerA.locked': false,
+        'writerB.text': '',
+        'writerB.words': 0,
+        'writerB.sentences': 0,
+        'writerB.locked': false,
+      });
+      showToast('New round ready! Timer reset to 10:00.');
+    });
+
+    // Warm Paper / Dark Editorial theme toggle
+    el('themeToggleBtn').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    boot();
+  </script>
+</body>
+</html>
